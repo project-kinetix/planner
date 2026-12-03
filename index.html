@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Smart Deadline Planner • by Kinetix</title>
-<meta name="description" content="Smart deadline and workload planner by Kinetix with automatic priority sorting and daily reset.">
+<meta name="description" content="Smart deadline and workload planner by Kinetix with automatic time-and-priority sorting and daily reset.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#b57b63">
@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Figtree:wght@400;500;600&display=swap">
 <!-- Google Identity Services SDK -->
 <script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>try{var _t=localStorage.getItem('kinetix_theme');if(_t)document.documentElement.dataset.theme=_t}catch(e){}</script>
 <style>
 :root{
   --bg:#f4ede4;--sf:#fdfaf5;--ink:#2c241d;--mu:#786b5e;--ln:#e4d8c8;
@@ -39,20 +40,156 @@
 }
 *,*::before,*::after{box-sizing:border-box}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 body{
-  margin:0;min-height:100vh;
+  margin:0;min-height:100vh;min-height:100dvh;
   background:
     radial-gradient(820px 380px at 0 -60px,color-mix(in srgb,#e8b4a0 28%,transparent),transparent),
     radial-gradient(820px 380px at 100% -60px,color-mix(in srgb,#a8c9b4 28%,transparent),transparent) no-repeat,
     var(--bg);
   color:var(--ink);
-  font:400 15px/1.5 var(--b);
+  font:400 15px/1.55 var(--b);
 }
 button,input,select{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--ac);outline-offset:2px}
 .hidden{display:none!important}
 
-/* Auth Overlay */
+/* Shared Buttons & Pills */
+.btn{
+  border:1px solid var(--ln);background:var(--sf);border-radius:10px;
+  padding:8px 14px;cursor:pointer;font-weight:600;font-size:13px;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  transition:border-color .15s,filter .15s,background .15s,transform .12s;
+  text-decoration:none;
+}
+.btn:hover{border-color:var(--ac)}
+.btn.p{background:linear-gradient(135deg,#b57b63,#c98f70);border-color:transparent;color:#fff}
+.btn.p:hover{filter:brightness(1.06);transform:translateY(-1px)}
+.btn.lg{padding:12px 22px;font-size:15px;border-radius:12px}
+.btn.danger:hover{border-color:var(--hi);color:var(--hi)}
+.btn.ghost-w{
+  background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.4);color:#fff;
+  margin-top:10px;width:fit-content;font-size:12.5px;padding:6px 12px;
+}
+.btn.ghost-w:hover{background:rgba(255,255,255,.28);border-color:#fff}
+.btn.white{background:#fff;color:#2c241d;border-color:transparent;box-shadow:0 6px 18px rgba(44,36,29,.16)}
+.btn.white:hover{transform:translateY(-1px);filter:brightness(.98)}
+.bell[aria-pressed=true]{border-color:var(--lo)}
+.auto-btn[aria-pressed=true]{
+  border-color:var(--lo);
+  background:color-mix(in srgb,var(--lo) 14%,var(--sf));
+  color:var(--lo);
+}
+
+.pill{
+  font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
+  padding:3px 9px;border-radius:999px;border:1px solid var(--ln);
+  background:var(--sf);color:var(--mu);display:inline-block;
+}
+.pill.kinetix{color:var(--lo);border-color:color-mix(in srgb,var(--lo) 40%,var(--ln));background:color-mix(in srgb,var(--lo) 12%,var(--sf))}
+.pill.live{color:#fff;background:rgba(44,36,29,.28);border-color:rgba(255,255,255,.35)}
+
+/* ================= HOMEPAGE ================= */
+.home-wrap{max-width:1120px;margin:0 auto;padding:20px 18px 64px}
+.home-nav{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  flex-wrap:wrap;margin-bottom:44px;
+}
+.home-brand{display:flex;align-items:center;gap:11px}
+.brand-mark{
+  width:42px;height:42px;border-radius:12px;flex-shrink:0;
+  background:linear-gradient(135deg,#b57b63,#d4a373);color:#fff;
+  display:grid;place-items:center;font:800 18px var(--d);
+  transition:transform .15s;box-shadow:0 6px 16px rgba(181,123,99,.25);
+}
+.home-brand b{font:800 18px/1.1 var(--d);display:block}
+.home-brand small{font-size:12px;color:var(--mu)}
+
+.hero{
+  display:grid;grid-template-columns:1.15fr 1fr;gap:32px;align-items:center;
+  margin-bottom:56px;
+}
+.hero h1{
+  font:800 clamp(34px,5.2vw,54px)/1.05 var(--d);letter-spacing:-.03em;
+  margin:14px 0 14px;
+}
+.hero h1 span{
+  background:linear-gradient(90deg,#8c5843,#b57b63,#5f8f72);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .hero h1 span{
+    background:linear-gradient(90deg,#f0d4bc,#e2a78e,#9ec7ae);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+}
+:root[data-theme="dark"] .hero h1 span{
+  background:linear-gradient(90deg,#f0d4bc,#e2a78e,#9ec7ae);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.hero-lead{font-size:16.5px;color:var(--mu);margin:0 0 24px;max-width:520px}
+.hero-cta{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
+.hero-note{font-size:12.5px;color:var(--mu);display:flex;gap:14px;flex-wrap:wrap}
+
+/* Hero Preview Mockup */
+.preview-card{
+  background:var(--sf);border:1px solid var(--ln);border-radius:20px;padding:18px;
+  box-shadow:0 20px 44px rgba(44,36,29,.1);
+}
+.preview-banner{
+  background:linear-gradient(135deg,#a86f58,#c48872 55%,#cfa173);
+  color:#fff;border-radius:14px;padding:14px 16px;margin-bottom:12px;
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+}
+.preview-banner small{opacity:.9;font-size:11px;display:block;letter-spacing:.04em;text-transform:uppercase;font-weight:700}
+.preview-banner b{font:700 16px/1.2 var(--d)}
+.preview-time{text-align:right;flex-shrink:0}
+.preview-time span{font:800 22px/1 var(--d);display:block}
+.preview-list{display:grid;gap:8px}
+.preview-item{
+  display:flex;justify-content:space-between;align-items:center;gap:10px;
+  padding:10px 12px;border-radius:11px;border:1px solid var(--ln);
+  border-left:4px solid var(--c,var(--lo));background:var(--bg);font-size:13px;
+}
+.preview-item b{display:block;font-size:13.5px}
+.preview-item small{color:var(--mu);font-size:11.5px}
+.preview-rank{
+  font:700 11px var(--d);padding:2px 7px;border-radius:6px;
+  background:var(--sf);border:1px solid var(--ln);color:var(--ac);flex-shrink:0;
+}
+
+/* Feature Grid */
+.sec-head{text-align:center;max-width:620px;margin:0 auto 28px}
+.sec-head h2{font:800 clamp(24px,3.6vw,34px)/1.1 var(--d);margin:8px 0 8px;letter-spacing:-.02em}
+.sec-head p{margin:0;color:var(--mu);font-size:15px}
+
+.feat-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:52px;
+}
+.feat{
+  background:var(--sf);border:1px solid var(--ln);border-top:4px solid var(--c);
+  border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:8px;
+  transition:transform .15s,box-shadow .15s;
+}
+.feat:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(44,36,29,.08)}
+.feat-ico{
+  width:38px;height:38px;border-radius:10px;display:grid;place-items:center;
+  font-size:18px;font-weight:700;
+  background:color-mix(in srgb,var(--c) 16%,var(--sf));color:var(--c);
+}
+.feat h3{font:700 17px/1.2 var(--d);margin:4px 0 0}
+.feat p{margin:0;color:var(--mu);font-size:13.5px}
+
+.home-cta{
+  background:linear-gradient(135deg,#a86f58,#c48872 52%,#cfa173);
+  color:#fff;border-radius:20px;padding:34px 26px;text-align:center;
+  box-shadow:0 14px 32px rgba(168,111,88,.2);margin-bottom:32px;
+}
+.home-cta h2{font:800 clamp(22px,3.4vw,30px)/1.15 var(--d);margin:0 0 8px}
+.home-cta p{margin:0 auto 20px;max-width:520px;opacity:.93;font-size:14.5px}
+.home-foot{text-align:center;font-size:12.5px;color:var(--mu)}
+
+/* ================= AUTH OVERLAY ================= */
 .auth-overlay{
   position:fixed;inset:0;z-index:50;
   display:grid;place-items:center;padding:16px;
@@ -80,8 +217,13 @@ button,input,select{font:inherit;color:inherit}
   box-shadow:0 2px 6px rgba(44,36,29,.08);transition:transform .12s,box-shadow .12s;
 }
 .g-btn:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(44,36,29,.12)}
+.back-lnk{
+  display:inline-block;margin-top:16px;font-size:13px;color:var(--mu);
+  background:none;border:0;cursor:pointer;text-decoration:underline;
+}
+.back-lnk:hover{color:var(--ink)}
 
-/* Layout */
+/* ================= PLANNER APP ================= */
 .wrap{max-width:1160px;margin:0 auto;padding:20px 16px 84px}
 header{
   display:flex;align-items:center;justify-content:space-between;
@@ -93,12 +235,6 @@ header{
   padding:4px 6px 4px 0;cursor:pointer;text-align:left;border-radius:12px;
 }
 .brand-btn:hover .brand-mark{transform:scale(1.04)}
-.brand-mark{
-  width:42px;height:42px;border-radius:12px;flex-shrink:0;
-  background:linear-gradient(135deg,#b57b63,#d4a373);color:#fff;
-  display:grid;place-items:center;font:800 18px var(--d);
-  transition:transform .15s;
-}
 h1.title{
   font:800 clamp(22px,3.6vw,30px)/1.05 var(--d);margin:0;letter-spacing:-.02em;
   background:linear-gradient(90deg,#8c5843,#b57b63,#5f8f72);
@@ -116,13 +252,6 @@ h1.title{
   -webkit-background-clip:text;background-clip:text;color:transparent;
 }
 .brand-meta{display:flex;align-items:center;gap:6px;margin-top:4px;flex-wrap:wrap}
-.pill{
-  font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
-  padding:2px 8px;border-radius:999px;border:1px solid var(--ln);
-  background:var(--sf);color:var(--mu);
-}
-.pill.kinetix{color:var(--lo);border-color:color-mix(in srgb,var(--lo) 40%,var(--ln));background:color-mix(in srgb,var(--lo) 12%,var(--sf))}
-.pill.dev{color:#fff;background:rgba(44,36,29,.28);border-color:rgba(255,255,255,.35)}
 .caret{font-size:11px;color:var(--mu)}
 
 /* Status Dropdown */
@@ -143,18 +272,7 @@ h1.title{
 .user-chip b{display:block;font-size:13px}
 .user-chip small{color:var(--mu);font-size:11px}
 
-.btn{
-  border:1px solid var(--ln);background:var(--sf);border-radius:10px;
-  padding:8px 13px;cursor:pointer;font-weight:600;font-size:13px;
-  display:inline-flex;align-items:center;gap:6px;transition:border-color .15s,filter .15s;
-}
-.btn:hover{border-color:var(--ac)}
-.btn.p{background:linear-gradient(135deg,#b57b63,#c98f70);border-color:transparent;color:#fff}
-.btn.p:hover{filter:brightness(1.06)}
-.btn.danger:hover{border-color:var(--hi);color:var(--hi)}
-.bell[aria-pressed=true]{border-color:var(--lo)}
-
-/* Hero Banner (Organize Using AI + Top Task) */
+/* Hero Banner (Smart Auto-Arrange + Top Task) */
 .now{
   background:linear-gradient(135deg,#a86f58,#c48872 52%,#cfa173);
   color:#fff;border-radius:18px;padding:22px;
@@ -170,8 +288,8 @@ h1.title{
   border-left:1px solid rgba(255,255,255,.32);padding-left:18px;
 }
 
-/* Stat Cards (Matching Pastels) */
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+/* Stat Cards */
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:16px}
 .st{
   background:color-mix(in srgb,var(--c) 14%,var(--sf));
   border:1px solid color-mix(in srgb,var(--c) 38%,var(--ln));
@@ -182,16 +300,25 @@ h1.title{
 .st:nth-child(1){--c:#6d8aa6}
 .st:nth-child(2){--c:#c98a4b}
 .st:nth-child(3){--c:#c96b6b}
-.st:nth-child(4){--c:#5f9a78}
+.st:nth-child(4){--c:#b5524d}
+.st:nth-child(5){--c:#5f9a78}
 
-/* Workspace Grid: Left Workload, Right Queue */
+.warn{background:color-mix(in srgb,var(--hi) 14%,var(--sf));border:1px solid color-mix(in srgb,var(--hi) 40%,var(--ln));
+  border-left:5px solid var(--hi);border-radius:12px;padding:10px 14px;margin-bottom:16px;font-size:13.5px;font-weight:500}
+.hint{display:none;color:var(--hi);font-size:12px;font-weight:600}
+
+/* Workspace Grid */
 .workspace{display:grid;grid-template-columns:340px 1fr;gap:16px;align-items:start}
 .panel{background:var(--sf);border:1px solid var(--ln);border-radius:16px;padding:16px}
 .panel.p-week{border-top:4px solid #84a98c}
 .panel.p-queue{border-top:4px solid #c98a72}
+.panel-head{
+  display:flex;justify-content:space-between;align-items:center;
+  gap:10px;flex-wrap:wrap;margin-bottom:12px;
+}
 .panel h3{
-  font:700 18px var(--d);margin:0 0 12px;
-  display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;
+  font:700 18px var(--d);margin:0;
+  display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;
 }
 .panel h3 small{font:400 12px var(--b);color:var(--mu)}
 
@@ -231,7 +358,11 @@ ul.tlist{list-style:none;margin:0;padding:0;display:grid;gap:10px}
   background:none;cursor:pointer;display:grid;place-items:center;margin-top:1px;font-weight:700;
 }
 .done .chk{background:var(--lo);border-color:var(--lo);color:#fff}
-.tt{font-weight:600;font-size:16px;overflow-wrap:anywhere}
+.tt{font-weight:600;font-size:16px;overflow-wrap:anywhere;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.rank-badge{
+  font:700 11px var(--d);padding:1px 6px;border-radius:6px;
+  background:var(--acs);color:var(--ac);border:1px solid var(--ln);
+}
 .meta{display:flex;gap:6px 10px;flex-wrap:wrap;font-size:12.5px;color:var(--mu);margin-top:3px;align-items:center}
 .tag{
   background:color-mix(in srgb,var(--c,#b57b63) 20%,var(--sf));
@@ -244,9 +375,14 @@ ul.tlist{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .rail{grid-column:2/4;height:6px;background:var(--bg);border-radius:3px;overflow:hidden}
 .rail i{display:block;height:100%;background:linear-gradient(90deg,#84a98c,#d4a373,#cf7e73);border-radius:3px}
 .late-r i{background:var(--hi)}
-.acts{grid-column:2/4;display:flex;gap:12px;font-size:12.5px}
+.acts{grid-column:2/4;display:flex;gap:12px;font-size:12.5px;align-items:center;flex-wrap:wrap}
 .lnk{background:none;border:0;padding:0;color:var(--mu);cursor:pointer;text-decoration:underline}
 .lnk:hover{color:var(--ink)}
+.mv-btn{
+  border:1px solid var(--ln);background:var(--bg);border-radius:6px;
+  padding:1px 7px;font-size:12px;cursor:pointer;color:var(--ink);
+}
+.mv-btn:hover{border-color:var(--ac)}
 .empty{text-align:center;padding:30px 10px;color:var(--mu);font-size:14px}
 
 /* Dialogs */
@@ -288,6 +424,10 @@ label>*{margin-top:4px;font-weight:400}
   padding:5px 11px;font-size:11.5px;color:var(--mu);box-shadow:0 4px 12px rgba(44,36,29,.08);
 }
 
+@media(max-width:900px){
+  .hero{grid-template-columns:1fr}
+  .feat-grid{grid-template-columns:repeat(2,1fr)}
+}
 @media(max-width:860px){
   .workspace{grid-template-columns:1fr}
   .user-chip{display:none}
@@ -296,18 +436,139 @@ label>*{margin-top:4px;font-weight:400}
   .now{grid-template-columns:1fr}
   .now .r{border-left:0;padding-left:0;border-top:1px solid rgba(255,255,255,.3);padding-top:12px}
   .stats{grid-template-columns:repeat(2,1fr)}
+  .feat-grid{grid-template-columns:1fr}
 }
 @media(prefers-reduced-motion:no-preference){.rail i{transition:width .4s}}
 </style>
 </head>
 <body>
 
-<!-- GOOGLE SIGN-IN OVERLAY -->
-<div id="auth-modal" class="auth-overlay">
+<!-- ==================== HOMEPAGE / LANDING VIEW ==================== -->
+<div id="home-view" class="home-wrap">
+  <nav class="home-nav">
+    <div class="home-brand">
+      <div class="brand-mark">K</div>
+      <div>
+        <b>Smart Deadline Planner</b>
+        <small>by Team Kinetix</small>
+      </div>
+    </div>
+    <div class="hrow">
+      <button class="btn" onclick="toggleTheme()">Theme</button>
+      <button class="btn p" onclick="enterPlanner()" data-launch-btn>Launch Planner →</button>
+    </div>
+  </nav>
+
+  <section class="hero">
+    <div>
+      <span class="pill kinetix">Client-Side Smart Scheduling • Zero Backend</span>
+      <h1>Know <span>what to start first</span> before deadlines catch up.</h1>
+      <p class="hero-lead">
+        Smart Deadline Planner automatically ranks your tasks by slack time, estimated effort, and priority—wrapped in a calm beige &amp; pastel workspace that runs privately in your browser.
+      </p>
+      <div class="hero-cta">
+        <button class="btn p lg" onclick="enterPlanner()" data-launch-btn>Launch Planner →</button>
+        <a class="btn lg" href="#features">Explore Features</a>
+      </div>
+      <div class="hero-note">
+        <span>✓ Google Sign-In</span>
+        <span>✓ Auto-Arrange Algorithm</span>
+        <span>✓ Calendar (.ics) &amp; Alerts</span>
+      </div>
+    </div>
+
+    <!-- Live-Style Preview Card -->
+    <div class="preview-card" aria-hidden="true">
+      <div class="preview-banner">
+        <div>
+          <small>Smart Auto-Arrange • #1 Focus</small>
+          <b>Submit IDT Final Report</b>
+        </div>
+        <div class="preview-time">
+          <span>3 h</span>
+          <small>buffer left</small>
+        </div>
+      </div>
+      <div class="preview-list">
+        <div class="preview-item" style="--c:var(--hi)">
+          <div><b>Submit IDT Final Report</b><small>Academic · High · 4 h · Due Tomorrow</small></div>
+          <span class="preview-rank">#1</span>
+        </div>
+        <div class="preview-item" style="--c:var(--md)">
+          <div><b>Finalize OAuth Testing</b><small>Development · Medium · 2 h · Due in 9 h</small></div>
+          <span class="preview-rank">#2</span>
+        </div>
+        <div class="preview-item" style="--c:var(--lo)">
+          <div><b>Literature Review Notes</b><small>Research · Low · 1.5 h · Due Fri</small></div>
+          <span class="preview-rank">#3</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="sec-head">
+      <span class="pill">Everything Built In</span>
+      <h2>Designed for clarity, not clutter.</h2>
+      <p>Every tool you need to balance coursework, code sprints, and personal deadlines—without needing a server or subscription.</p>
+    </div>
+
+    <div class="feat-grid">
+      <article class="feat" style="--c:#b57b63">
+        <div class="feat-ico">⚡</div>
+        <h3>Weighted Least-Slack Auto-Arrange</h3>
+        <p>Ranks tasks dynamically by combining deadline slack, estimated hours, and priority level—with a toggle for manual ↑/↓ ordering anytime.</p>
+      </article>
+
+      <article class="feat" style="--c:#5f9a78">
+        <div class="feat-ico">📊</div>
+        <h3>Weekly Workload Analytics</h3>
+        <p>Visualizes your Mon–Sun effort in hours, shifting from sage green to amber to coral when a day gets overloaded, and resets every Sunday at midnight.</p>
+      </article>
+
+      <article class="feat" style="--c:#6d8aa6">
+        <div class="feat-ico">🔐</div>
+        <h3>Google OAuth &amp; Local Privacy</h3>
+        <p>Sign in with Google Identity Services for an instant personal workspace stored in user-segregated LocalStorage on your own device.</p>
+      </article>
+
+      <article class="feat" style="--c:#d49646">
+        <div class="feat-ico">🔔</div>
+        <h3>Multi-Stage Alerts &amp; Calendar Export</h3>
+        <p>Triggers in-app and browser alerts 24h before, at start time, 1h before, and when overdue—plus one-click .ics export for Google or Apple Calendar.</p>
+      </article>
+
+      <article class="feat" style="--c:#a68bb0">
+        <div class="feat-ico">🕛</div>
+        <h3>Midnight Reset &amp; History Log</h3>
+        <p>Moves yesterday's completed tasks into the History modal at 12:00 AM so each morning starts clean, while unfinished work carries over.</p>
+      </article>
+
+      <article class="feat" style="--c:#cf6a6a">
+        <div class="feat-ico">🎨</div>
+        <h3>Beige &amp; Dark Mocha Themes</h3>
+        <p>Crafted with soft oatmeal beige and warm mocha palettes, live elapsed-time rails, undo-delete toasts, and responsive desktop/mobile layouts.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="home-cta">
+    <h2>Ready to organize your deadlines?</h2>
+    <p>Jump straight into the Smart Deadline Planner and let the local sorting engine build your focus queue.</p>
+    <button class="btn white lg" onclick="enterPlanner()" data-launch-btn>Launch Planner →</button>
+  </section>
+
+  <footer class="home-foot">
+    Smart Deadline Planner • Built by Team Kinetix • 100% Client-Side Web App
+  </footer>
+</div>
+
+<!-- ==================== GOOGLE SIGN-IN OVERLAY ==================== -->
+<div id="auth-modal" class="auth-overlay hidden">
   <div class="auth-card">
     <div class="auth-logo">K</div>
     <h1>Smart Deadline Planner</h1>
-    <p class="sub">by Kinetix • Sign in with Google to sync your tasks and history.</p>
+    <p class="sub">by Kinetix • Sign in with Google to open your personal workspace.</p>
     <button class="g-btn" onclick="handleGoogleLoginClick()">
       <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
         <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"/>
@@ -317,10 +578,11 @@ label>*{margin-top:4px;font-weight:400}
       </svg>
       <span>Sign in with Google</span>
     </button>
+    <button class="back-lnk" onclick="showHome()">← Back to Homepage</button>
   </div>
 </div>
 
-<!-- MAIN APPLICATION -->
+<!-- ==================== MAIN PLANNER APPLICATION ==================== -->
 <div id="app-container" class="wrap hidden">
   <header>
     <!-- Clickable Logo Dropdown (STATUS) -->
@@ -339,7 +601,7 @@ label>*{margin-top:4px;font-weight:400}
       <div id="status-dropdown" class="status-menu hidden">
         <h4>STATUS</h4>
         <ul class="status-list">
-          <li><span>Algorithmic Sort</span><span class="status-ok">Active (Local)</span></li>
+          <li><span>Auto-Arrange</span><span id="status-auto" class="status-ok">Active (Local)</span></li>
           <li><span>Google OAuth</span><span class="status-blue">Verified Active</span></li>
           <li><span>Storage Sync</span><span>LocalStorage</span></li>
         </ul>
@@ -352,30 +614,43 @@ label>*{margin-top:4px;font-weight:400}
         <b id="user-display-name"></b>
         <small id="user-display-email"></small>
       </div>
+      <button class="btn" onclick="showHome()">Home</button>
       <button class="btn" id="updBtn">Updates</button>
       <button class="btn bell" id="bell" aria-pressed="true">Reminders on</button>
       <button class="btn" id="theme" aria-label="Switch light or dark theme">Theme</button>
       <button class="btn" id="histBtn">History</button>
+      <button class="btn" id="exportBtn" title="Download a backup of your tasks">Export</button>
+      <button class="btn" id="importBtn" title="Restore tasks from a backup file">Import</button>
+      <input type="file" id="importFile" accept="application/json,.json" class="hidden">
       <button class="btn p" id="add">+ Add task</button>
       <button class="btn danger" onclick="logout()">Logout</button>
     </div>
   </header>
 
-  <!-- ORGANIZE USING AI + Top Priority Hero -->
+  <!-- SMART AUTO-ARRANGE + Top Priority Hero -->
   <section class="now" aria-live="polite" id="now"></section>
 
-  <!-- 4 Stat Cards -->
+  <div class="warn hidden" id="cap-warn" role="status"></div>
+
+  <!-- Stat Cards -->
   <section class="stats" id="stats"></section>
 
   <!-- Main 2-Column Workspace (Left: Weekly Workload, Right: Queue) -->
   <div class="workspace">
     <section class="panel p-week">
-      <h3>Weekly Workload <small>Resets Sun 12 AM</small></h3>
+      <div class="panel-head">
+        <h3>Weekly Workload <small>This week · Mon–Sun</small></h3>
+      </div>
       <div class="week" id="week"></div>
     </section>
 
     <section class="panel p-queue">
-      <h3>Auto-Sorted Queue <small id="count"></small></h3>
+      <div class="panel-head">
+        <h3><span id="queue-title">Auto-Sorted Queue</span> <small id="count"></small></h3>
+        <button class="btn auto-btn" id="autoToggle" aria-pressed="true" title="Automatically rank tasks by slack time and priority">
+          Auto-Arrange: ON
+        </button>
+      </div>
       <div class="tools">
         <div class="tabs" role="group" aria-label="Show">
           <button id="tA" aria-pressed="true">Active</button>
@@ -425,6 +700,7 @@ label>*{margin-top:4px;font-weight:400}
       </label>
       <label>Deadline
         <input type="datetime-local" id="fD" required>
+        <small class="hint" id="fDw">This deadline is already in the past.</small>
       </label>
     </div>
     <div class="fa">
@@ -456,7 +732,7 @@ label>*{margin-top:4px;font-weight:400}
 <!-- PREVIOUS TASKS HISTORY DIALOG -->
 <dialog id="history-dlg">
   <h3>Previous Day's Tasks</h3>
-  <p style="margin:0 0 8px;font-size:13px;color:var(--mu)">Tasks archived automatically at the 12:00 AM daily reset:</p>
+  <p style="margin:0 0 8px;font-size:13px;color:var(--mu)">Completed tasks are archived at the 12:00 AM daily reset. Unfinished tasks carry over:</p>
   <div id="history-task-list" class="hist-list"></div>
   <div class="fa">
     <button type="button" class="btn" id="closeHist">Close</button>
@@ -468,10 +744,13 @@ label>*{margin-top:4px;font-weight:400}
 <div class="dev-pill hidden" id="device-indicator">Desktop UI</div>
 
 <script>
+const GOOGLE_CLIENT_ID = "1058756730435-0b1h2tmegb4b0r2jhb9kpjngjp6egois.apps.googleusercontent.com";
+
 let currentUser = null;
 let tasks = [];
 let historyTasks = [];
 let tokenClient = null;
+let autoArrange = true;
 let view = 'active';
 let editId = null;
 let lastDel = null;
@@ -480,9 +759,40 @@ let toastTimer = null;
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
+/* --- View Switching (Homepage <-> Auth <-> Planner) --- */
+function updateLaunchButtons() {
+  const label = currentUser ? 'Open My Planner →' : 'Launch Planner →';
+  document.querySelectorAll('[data-launch-btn]').forEach(btn => { btn.textContent = label; });
+}
+
+function showHome() {
+  $('app-container').classList.add('hidden');
+  $('auth-modal').classList.add('hidden');
+  $('home-view').classList.remove('hidden');
+  updateLaunchButtons();
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+function enterPlanner() {
+  $('home-view').classList.add('hidden');
+  if (currentUser) {
+    loadUserData();
+    initApp();
+  } else {
+    $('auth-modal').classList.remove('hidden');
+  }
+}
+
+function toggleTheme() {
+  const r = document.documentElement;
+  const isDark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme:dark)').matches;
+  r.dataset.theme = isDark ? 'light' : 'dark';
+  try { localStorage.setItem('kinetix_theme', r.dataset.theme); } catch {}
+}
+
 /* --- Service Worker & Over-The-Air GitHub Updater --- */
-const GH_OWNER = 'kinetix-idt';
-const GH_REPO  = 'project-kinetix';
+const GH_OWNER = 'project-kinetix';
+const GH_REPO  = 'planner';
 const GH_BRANCH = 'main';
 const VER_KEY  = 'kinetix_installed_sha';
 let latestRemoteSha = null;
@@ -577,24 +887,28 @@ document.addEventListener('click', (e) => {
   }
 });
 
-/* --- Google OAuth 2.0 Setup --- */
-window.onload = function () {
-  if (typeof google !== 'undefined' && google.accounts) {
+/* --- Google OAuth 2.0 Setup (On-Demand Init) --- */
+function initGoogleClient() {
+  if (!tokenClient && typeof google !== 'undefined' && google.accounts && google.accounts.oauth2) {
     tokenClient = google.accounts.oauth2.initTokenClient({
-      client_id: "1058756730435-0b1h2tmegb4b0r2jhb9kpjngjp6egois.apps.googleusercontent.com",
+      client_id: GOOGLE_CLIENT_ID,
       scope: 'email profile',
       callback: (response) => {
         if (response && response.access_token) fetchUserProfile(response.access_token);
       }
     });
   }
-};
+  return tokenClient;
+}
+
+window.onload = initGoogleClient;
 
 function handleGoogleLoginClick() {
-  if (tokenClient) {
-    tokenClient.requestAccessToken();
+  const client = initGoogleClient();
+  if (client) {
+    client.requestAccessToken();
   } else {
-    alert("Google Sign-In is still initializing or blocked by an extension. Please refresh or check your connection.");
+    alert("Google Sign-In is still loading or blocked by an extension. Please wait a second and try again.");
   }
 }
 
@@ -604,19 +918,21 @@ function fetchUserProfile(accessToken) {
   })
   .then(r => r.json())
   .then(data => {
-    currentUser = { email: data.email, name: data.name, role: "USER" };
+    if (!data || !data.email) throw new Error('No profile returned');
+    currentUser = { email: data.email, name: data.name || data.email.split('@')[0], role: "USER" };
     localStorage.setItem('smart_planner_session', JSON.stringify(currentUser));
     loadUserData();
     initApp();
   })
-  .catch(err => console.error("Failed to fetch profile:", err));
+  .catch(err => { console.error("Failed to fetch profile:", err); alert("Sign-in failed. Please try again."); });
 }
 
 function logout() {
   currentUser = null;
+  tasks = []; historyTasks = [];
+  $('alerts').innerHTML = '';
   localStorage.removeItem('smart_planner_session');
-  $('app-container').classList.add('hidden');
-  $('auth-modal').classList.remove('hidden');
+  showHome();
 }
 
 /* --- User-Segregated Storage & 24-Hour Midnight Reset --- */
@@ -632,6 +948,8 @@ function saveTasks() {
 function loadUserData() {
   try { tasks = JSON.parse(localStorage.getItem(getStorageKey('tasks'))) || []; } catch { tasks = []; }
   try { historyTasks = JSON.parse(localStorage.getItem(getStorageKey('history'))) || []; } catch { historyTasks = []; }
+  const savedAuto = localStorage.getItem(getStorageKey('auto_arrange'));
+  autoArrange = savedAuto === null ? true : savedAuto === '1';
   checkDailyMidnightReset();
 }
 
@@ -641,32 +959,101 @@ function checkDailyMidnightReset() {
   const lastActiveDate = localStorage.getItem(dateKey);
 
   if (lastActiveDate && lastActiveDate !== todayStr) {
-    if (tasks.length > 0) {
-      const archivedBatch = tasks.map(t => ({ ...t, archivedDate: lastActiveDate }));
-      historyTasks = [...archivedBatch, ...historyTasks];
+    const finished = tasks.filter(t => t.completed);
+    if (finished.length > 0) {
+      const archivedBatch = finished.map(t => ({ ...t, archivedDate: lastActiveDate }));
+      historyTasks = [...archivedBatch, ...historyTasks].slice(0, 500);
       localStorage.setItem(getStorageKey('history'), JSON.stringify(historyTasks));
+      tasks = tasks.filter(t => !t.completed);   // unfinished tasks carry over
+      saveTasks();
     }
-    tasks = [];
-    saveTasks();
   }
   localStorage.setItem(dateKey, todayStr);
 }
 
-/* --- Smart Local Sorting Algorithm (Priority -> Hours -> Deadline) --- */
-const PRIORITY_WEIGHT = { High: 3, Medium: 2, Low: 1, high: 3, medium: 2, low: 1 };
+/* --- Weighted Least-Slack Time First (WLST) + Priority Sorter --- */
+const PRI_MULT  = { High: 1.6, Medium: 1.1, Low: 0.7, high: 1.6, medium: 1.1, low: 0.7 };
+const PRI_BONUS = { High: 22,  Medium: 10,  Low: 0,   high: 22,  medium: 10,  low: 0   };
 
-function sortTasks(list) {
+function hrsLeft(t) { return (new Date(t.deadline) - Date.now()) / 36e5; }
+const WORK_START = 8, WORK_END = 23;   // hours you can realistically work each day
+
+// Working hours (not calendar hours) between now and a deadline
+function availHrs(deadline) {
+  const end = new Date(deadline).getTime(), now = Date.now();
+  if (isNaN(end)) return 0;
+  if (end <= now) return (end - now) / 36e5;
+  const perDay = WORK_END - WORK_START;
+  let total = 0, d = new Date(now), i = 0;
+  while (d.getTime() < end && i < 60) {
+    const s = new Date(d); s.setHours(WORK_START, 0, 0, 0);
+    const e = new Date(d); e.setHours(WORK_END, 0, 0, 0);
+    const a = Math.max(s.getTime(), now), b = Math.min(e.getTime(), end);
+    if (b > a) total += (b - a) / 36e5;
+    d.setDate(d.getDate() + 1); d.setHours(0, 0, 0, 0); i++;
+  }
+  if (d.getTime() < end) total += ((end - d.getTime()) / 36e5) * perDay / 24;
+  return total;
+}
+function slackHrs(t) { return availHrs(t.deadline) - Number(t.hours || 0); }
+
+function computeUrgencyScore(t) {
+  const slack = slackHrs(t);
+  const hours = Number(t.hours || 1);
+  const mult  = PRI_MULT[t.priority]  ?? 1.1;
+  const bonus = PRI_BONUS[t.priority] ?? 10;
+
+  if (slack <= 0) {
+    return (1000 + Math.min(Math.abs(slack), 168) * 5) * mult + bonus;
+  }
+  const timePressure = (120 / (slack + 2)) * mult;
+  const effortFactor = Math.min(hours, 12) * 0.4;
+  return timePressure + bonus + effortFactor;
+}
+
+function arrangeTasks(list) {
   return list.slice().sort((a, b) => {
     if (a.completed !== b.completed) return a.completed ? 1 : -1;
-    const pwA = PRIORITY_WEIGHT[a.priority] || 2;
-    const pwB = PRIORITY_WEIGHT[b.priority] || 2;
-    if (pwA !== pwB) return pwB - pwA;
-    if (a.hours !== b.hours) return b.hours - a.hours;
+    const diff = computeUrgencyScore(b) - computeUrgencyScore(a);
+    if (Math.abs(diff) > 0.01) return diff;
     return new Date(a.deadline).getTime() - new Date(b.deadline).getTime();
   });
 }
 
-function hrsLeft(t) { return (new Date(t.deadline) - Date.now()) / 36e5; }
+function runAutoArrangeNow() {
+  autoArrange = true;
+  localStorage.setItem(getStorageKey('auto_arrange'), '1');
+  tasks = arrangeTasks(tasks);
+  saveTasks();
+  updateAutoUI();
+  render();
+  toast('Queue optimized by time & priority', false);
+}
+
+function updateAutoUI() {
+  const btn = $('autoToggle');
+  btn.setAttribute('aria-pressed', String(autoArrange));
+  btn.textContent = autoArrange ? 'Auto-Arrange: ON' : 'Auto-Arrange: OFF';
+  $('queue-title').textContent = autoArrange ? 'Auto-Sorted Queue' : 'Manual Queue';
+  const st = $('status-auto');
+  if (st) {
+    st.textContent = autoArrange ? 'Active (Local)' : 'Manual Order';
+    st.className = autoArrange ? 'status-ok' : 'status-blue';
+  }
+}
+
+$('autoToggle').onclick = () => {
+  autoArrange = !autoArrange;
+  localStorage.setItem(getStorageKey('auto_arrange'), autoArrange ? '1' : '0');
+  if (autoArrange) {
+    tasks = arrangeTasks(tasks);
+    saveTasks();
+  }
+  updateAutoUI();
+  render();
+  toast(autoArrange ? 'Auto-Arrange enabled (Time + Priority)' : 'Manual order enabled', false);
+};
+
 function fmtDur(h) {
   const a = Math.abs(h);
   if (a < 1) return Math.max(1, Math.round(a * 60)) + ' min';
@@ -687,8 +1074,9 @@ function render() {
   if (!currentUser) return;
   const active = tasks.filter(t => !t.completed);
   const done = tasks.filter(t => t.completed);
-  const sortedActive = sortTasks(active);
-  const top = sortedActive[0];
+  const orderedActive = autoArrange ? arrangeTasks(active) : active;
+  const recommended = arrangeTasks(active)[0];
+  const top = orderedActive[0];
   const now = new Date();
 
   const totalHours = active.reduce((s, t) => s + Number(t.hours || 0), 0);
@@ -697,32 +1085,35 @@ function render() {
     return diff > 0 && diff <= 48 * 36e5;
   }).length;
 
-  // Hero: ORGANIZE USING AI (Under Development) + Top Sorted Task
-  if (top) {
-    const sl = hrsLeft(top) - top.hours;
+  const focusTask = autoArrange ? top : recommended;
+  if (focusTask) {
+    const sl = slackHrs(focusTask);
     $('now').innerHTML = `
       <div>
         <div class="now-head">
-          <small style="font-weight:700;letter-spacing:.05em">ORGANIZE USING AI</small>
-          <span class="pill dev">Under Development</span>
+          <small style="font-weight:700;letter-spacing:.05em">SMART AUTO-ARRANGE</small>
+          <span class="pill live">${autoArrange ? 'Active • Time + Priority' : 'Paused • Manual Mode'}</span>
         </div>
-        <h2>Start with: ${esc(top.title)}</h2>
-        <small>${esc(top.category)} · ${top.priority} priority · ${top.hours} h allotted · due ${new Date(top.deadline).toLocaleString([], {weekday:'short', day:'numeric', month:'short', hour:'numeric', minute:'2-digit'})}</small>
+        <h2>Start with: ${esc(focusTask.title)}</h2>
+        <small>${esc(focusTask.category)} · ${focusTask.priority} priority · ${focusTask.hours} h allotted · due ${new Date(focusTask.deadline).toLocaleString([], {weekday:'short', day:'numeric', month:'short', hour:'numeric', minute:'2-digit'})}</small>
+        <div>
+          <button class="btn ghost-w" onclick="runAutoArrangeNow()">↻ Auto-Arrange Now</button>
+        </div>
       </div>
       <div class="r">
         <small>${sl < 0 ? 'Behind schedule by' : 'Buffer before start'}</small>
         <div class="big">${fmtDur(sl)}</div>
-        <small>Auto-sorted locally by priority &amp; hours.</small>
+        <small>${sl < 0 ? 'Start immediately to recover.' : 'Balanced by slack time &amp; priority.'}</small>
       </div>`;
   } else {
     $('now').innerHTML = `
       <div>
         <div class="now-head">
-          <small style="font-weight:700;letter-spacing:.05em">ORGANIZE USING AI</small>
-          <span class="pill dev">Under Development</span>
+          <small style="font-weight:700;letter-spacing:.05em">SMART AUTO-ARRANGE</small>
+          <span class="pill live">${autoArrange ? 'Active • Time + Priority' : 'Paused • Manual Mode'}</span>
         </div>
-        <h2>All clear. Add a task to build your auto-sorted plan.</h2>
-        <small>Local algorithm ranks tasks by Priority, Time Allotted, and Deadline.</small>
+        <h2>All clear. Add a task to build your optimized plan.</h2>
+        <small>Tasks are ranked dynamically by deadline slack, estimated hours, and priority.</small>
       </div>
       <div class="r">
         <div class="big">0</div>
@@ -730,27 +1121,39 @@ function render() {
       </div>`;
   }
 
-  // 4 Stat Cards
+  // Capacity check: can the work due by each deadline fit in the working time available?
+  const byDue = active.filter(t => hrsLeft(t) > 0).sort((a, b) => new Date(a.deadline) - new Date(b.deadline));
+  let cum = 0, over = null;
+  for (const t of byDue) {
+    cum += Number(t.hours || 0);
+    const av = availHrs(t.deadline);
+    if (cum > av) { over = { t, short: cum - av }; break; }
+  }
+  const cw = $('cap-warn');
+  if (over) {
+    cw.textContent = `⚠ Overloaded: you need about ${fmtDur(over.short)} more than your available working time (${WORK_START}:00–${WORK_END}:00) before "${over.t.title}" is due. Consider moving a deadline or cutting scope.`;
+    cw.classList.remove('hidden');
+  } else cw.classList.add('hidden');
+
   $('stats').innerHTML = [
     [active.length, 'Active deadlines'],
-    [(totalHours % 1 ? totalHours.toFixed(1) : totalHours) + ' hrs', 'Workload score'],
+    [(totalHours % 1 ? totalHours.toFixed(1) : totalHours) + ' hrs', 'Hours remaining'],
     [dueSoon, 'Due within 48h'],
+    [active.filter(t => hrsLeft(t) < 0).length, 'Overdue'],
     [done.length, 'Completed']
   ].map(([val, lbl]) => `<div class="st"><b>${val}</b><span>${lbl}</span></div>`).join('');
 
-  // Weekly Workload (Mon-Sun vertical bars)
-  const days = [
-    { name: 'Mon', index: 1 }, { name: 'Tue', index: 2 }, { name: 'Wed', index: 3 },
-    { name: 'Thu', index: 4 }, { name: 'Fri', index: 5 }, { name: 'Sat', index: 6 },
-    { name: 'Sun', index: 0 }
-  ];
-  const map = { 0:0, 1:0, 2:0, 3:0, 4:0, 5:0, 6:0 };
+  const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map((name, index) => ({ name, index }));
+  const weekStart = new Date(now); weekStart.setHours(0, 0, 0, 0);
+  weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7));
+  const weekEnd = new Date(weekStart); weekEnd.setDate(weekEnd.getDate() + 7);
+  const map = [0, 0, 0, 0, 0, 0, 0];
   active.forEach(t => {
     const d = new Date(t.deadline);
-    if (!isNaN(d)) map[d.getDay()] += Number(t.hours || 0);
+    if (!isNaN(d) && d >= weekStart && d < weekEnd) map[(d.getDay() + 6) % 7] += Number(t.hours || 0);
   });
-  const maxH = Math.max(8, ...Object.values(map));
-  const todayIdx = now.getDay();
+  const maxH = Math.max(8, ...map);
+  const todayIdx = (now.getDay() + 6) % 7;
 
   $('week').innerHTML = days.map(d => {
     const h = map[d.index];
@@ -764,11 +1167,10 @@ function render() {
       </div>`;
   }).join('');
 
-  // Task Queue
   const q = $('q').value.toLowerCase();
   const fc = $('fc').value;
   let src = view === 'active'
-    ? sortedActive
+    ? orderedActive
     : done.slice().sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
 
   src = src.filter(t => (!fc || t.category === fc) && (!q || t.title.toLowerCase().includes(q)));
@@ -783,7 +1185,7 @@ function render() {
     return;
   }
 
-  $('list').innerHTML = src.map(t => {
+  $('list').innerHTML = src.map((t, idx) => {
     const h = hrsLeft(t);
     const late = h < 0;
     const cls = late ? 'late' : h < 24 ? 'soon' : '';
@@ -791,12 +1193,17 @@ function render() {
     const span = new Date(t.deadline) - created;
     const pct = span > 0 ? Math.min(100, Math.max(0, ((Date.now() - created) / span) * 100)) : 100;
     const priLower = String(t.priority || 'Medium').toLowerCase();
+    const showRank = view === 'active' && autoArrange;
+    const showMove = view === 'active' && !autoArrange && !q && !fc;
 
     return `
       <li class="task ${priLower} ${t.completed ? 'done' : ''}" data-id="${t.id}">
         <button class="chk" data-a="tog" aria-label="${t.completed ? 'Mark active' : 'Mark done'}: ${esc(t.title)}">${t.completed ? '✓' : ''}</button>
         <div>
-          <div class="tt">${esc(t.title)}</div>
+          <div class="tt">
+            ${showRank ? `<span class="rank-badge">#${idx + 1}</span>` : ''}
+            <span>${esc(t.title)}</span>
+          </div>
           <div class="meta">
             <span class="tag c-${esc(t.category)}">${esc(t.category)}</span>
             <span>${t.hours} h</span>
@@ -810,12 +1217,26 @@ function render() {
              <div class="rail ${late ? 'late-r' : ''}" aria-hidden="true"><i style="width:${pct}%"></i></div>`
         }
         <div class="acts">
+          ${showMove ? '<button class="mv-btn" data-a="up" title="Move up">↑</button><button class="mv-btn" data-a="down" title="Move down">↓</button>' : ''}
           ${t.completed ? '' : '<button class="lnk" data-a="ics">Add to calendar</button>'}
           <button class="lnk" data-a="edit">Edit</button>
           <button class="lnk" data-a="del">Delete</button>
         </div>
       </li>`;
   }).join('');
+}
+
+/* --- Manual Reorder --- */
+function moveTask(id, dir) {
+  const activeIndices = [];
+  tasks.forEach((t, i) => { if (!t.completed) activeIndices.push(i); });
+  const pos = activeIndices.findIndex(i => String(tasks[i].id) === String(id));
+  const swapPos = pos + dir;
+  if (pos < 0 || swapPos < 0 || swapPos >= activeIndices.length) return;
+  const a = activeIndices[pos], b = activeIndices[swapPos];
+  [tasks[a], tasks[b]] = [tasks[b], tasks[a]];
+  saveTasks();
+  render();
 }
 
 /* --- Modals & Task CRUD --- */
@@ -834,12 +1255,16 @@ function openDlg(t) {
   const def = new Date(Date.now() + 864e5);
   def.setMinutes(0, 0, 0);
   $('fD').value = t ? t.deadline : toLocalInput(def);
+  $('fDw').style.display = 'none';
   $('dlg').showModal();
   $('fT').focus();
 }
 
 $('add').onclick = () => openDlg();
 $('cancel').onclick = () => $('dlg').close();
+$('fD').oninput = () => {
+  $('fDw').style.display = (editId === null && new Date($('fD').value) < new Date()) ? 'block' : 'none';
+};
 
 $('f').onsubmit = (e) => {
   e.preventDefault();
@@ -851,6 +1276,7 @@ $('f').onsubmit = (e) => {
     deadline: $('fD').value
   };
   if (!payload.title || !payload.deadline) return;
+  if (editId === null && new Date(payload.deadline) < new Date() && !confirm('This deadline is in the past. Add the task anyway?')) return;
 
   if (editId !== null) {
     tasks = tasks.map(t => String(t.id) === String(editId) ? { ...t, ...payload, rem: [] } : t);
@@ -863,10 +1289,11 @@ $('f').onsubmit = (e) => {
       completed: false
     });
   }
+  if (autoArrange) tasks = arrangeTasks(tasks);
   saveTasks();
   $('dlg').close();
   render();
-  toast(editId !== null ? 'Task updated' : 'Task added & sorted', false);
+  toast(editId !== null ? 'Task updated' : (autoArrange ? 'Task added & auto-arranged' : 'Task added'), false);
   askPerm();
   checkReminders();
 };
@@ -882,9 +1309,14 @@ $('list').onclick = (e) => {
   if (action === 'tog') {
     t.completed = !t.completed;
     t.doneAt = t.completed ? Date.now() : 0;
+    if (autoArrange) tasks = arrangeTasks(tasks);
     saveTasks();
     render();
     toast(t.completed ? 'Marked as done' : 'Moved back to active', false);
+  } else if (action === 'up') {
+    moveTask(id, -1);
+  } else if (action === 'down') {
+    moveTask(id, 1);
   } else if (action === 'ics') {
     exportICS(t);
   } else if (action === 'edit') {
@@ -901,6 +1333,7 @@ $('list').onclick = (e) => {
 $('undo').onclick = () => {
   if (lastDel) {
     tasks.push(lastDel);
+    if (autoArrange) tasks = arrangeTasks(tasks);
     lastDel = null;
     saveTasks();
     render();
@@ -939,15 +1372,15 @@ $('tA').onclick = $('tD').onclick = function () {
   render();
 };
 $('q').oninput = $('fc').onchange = render;
-
-$('theme').onclick = () => {
-  const r = document.documentElement;
-  const isDark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme:dark)').matches;
-  r.dataset.theme = isDark ? 'light' : 'dark';
-};
+$('theme').onclick = toggleTheme;
 
 document.addEventListener('keydown', (e) => {
-  if (currentUser && e.key === 'n' && !e.metaKey && !e.ctrlKey && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) && !$('dlg').open) {
+  if (e.key === 'Escape' && !$('status-dropdown').classList.contains('hidden')) {
+    $('status-dropdown').classList.add('hidden');
+    $('brand-trigger').setAttribute('aria-expanded', 'false');
+  }
+  const inApp = !$('app-container').classList.contains('hidden');
+  if (inApp && currentUser && e.key === 'n' && !e.metaKey && !e.ctrlKey && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) && !$('dlg').open) {
     e.preventDefault();
     openDlg();
   }
@@ -1034,6 +1467,8 @@ $('bell').onclick = () => {
   }
 };
 
+const icsEsc = (s) => String(s).replace(/\\/g, '\\\\').replace(/[,;]/g, '\\$&').replace(/\r?\n/g, '\\n');
+
 function exportICS(t) {
   const due = new Date(t.deadline);
   const st = new Date(Math.min(due - t.hours * 36e5, due - 18e5));
@@ -1041,8 +1476,8 @@ function exportICS(t) {
   const lines = [
     'BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Kinetix//Planner//EN','BEGIN:VEVENT',
     `UID:${t.id}@kinetix-planner`,`DTSTAMP:${z(new Date())}`,`DTSTART:${z(st)}`,`DTEND:${z(due)}`,
-    `SUMMARY:${t.title.replace(/[,;]/g, ' ')}`,
-    `DESCRIPTION:Category: ${t.category}. ${t.hours} h of work. ${t.priority} priority`,
+    `SUMMARY:${icsEsc(t.title)}`,
+    `DESCRIPTION:${icsEsc(`Category: ${t.category}. ${t.hours} h of work. ${t.priority} priority`)}`,
     'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Time to start','TRIGGER:-PT15M','END:VALARM',
     'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Due in 1 hour','TRIGGER;RELATED=END:-PT1H','END:VALARM',
     'END:VEVENT','END:VCALENDAR'
@@ -1054,6 +1489,64 @@ function exportICS(t) {
   toast('Calendar file downloaded.', false);
 }
 
+/* --- Backup: Export / Import (JSON) --- */
+const CATS = ['Academic', 'Development', 'Research', 'Personal'], PRIS = ['High', 'Medium', 'Low'];
+
+function cleanTask(t) {
+  if (!t || typeof t.title !== 'string' || isNaN(new Date(t.deadline))) return null;
+  return {
+    id: t.id ?? Date.now() + Math.floor(Math.random() * 1e6),
+    title: t.title.slice(0, 120),
+    category: CATS.includes(t.category) ? t.category : 'Personal',
+    priority: PRIS.includes(t.priority) ? t.priority : 'Medium',
+    hours: Math.min(40, Math.max(0.25, Number(t.hours) || 1)),
+    deadline: t.deadline,
+    created: Number(t.created) || Date.now(),
+    completed: !!t.completed,
+    doneAt: Number(t.doneAt) || 0,
+    rem: [],
+    archivedDate: t.archivedDate ? String(t.archivedDate) : undefined
+  };
+}
+
+$('exportBtn').onclick = () => {
+  const payload = { app: 'kinetix-planner', version: 1, exported: new Date().toISOString(), tasks, history: historyTasks };
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
+  a.download = `kinetix-planner-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  toast('Backup downloaded.', false);
+};
+
+$('importBtn').onclick = () => $('importFile').click();
+$('importFile').onchange = async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    const incoming = (Array.isArray(data) ? data : (data.tasks || [])).map(cleanTask).filter(Boolean);
+    const ids = new Set(tasks.map(t => String(t.id)));
+    const fresh = incoming.filter(t => !ids.has(String(t.id)));
+    tasks = tasks.concat(fresh);
+
+    let histAdded = 0;
+    if (Array.isArray(data.history)) {
+      const seen = new Set(historyTasks.map(h => String(h.id) + '|' + h.archivedDate));
+      const hFresh = data.history.map(cleanTask).filter(h => h && !seen.has(String(h.id) + '|' + h.archivedDate));
+      historyTasks = [...historyTasks, ...hFresh].slice(0, 500);
+      histAdded = hFresh.length;
+      localStorage.setItem(getStorageKey('history'), JSON.stringify(historyTasks));
+    }
+    if (autoArrange) tasks = arrangeTasks(tasks);
+    saveTasks();
+    render();
+    toast(`Imported ${fresh.length} task${fresh.length === 1 ? '' : 's'}` + (histAdded ? ` and ${histAdded} history item${histAdded === 1 ? '' : 's'}` : ''), false);
+  } catch {
+    toast('Import failed: not a valid backup file.', false);
+  }
+};
+
 /* --- Device Indicator & App Init --- */
 function checkDeviceType() {
   const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth < 768;
@@ -1064,11 +1557,13 @@ function checkDeviceType() {
 window.addEventListener('resize', checkDeviceType);
 
 function initApp() {
+  $('home-view').classList.add('hidden');
   $('auth-modal').classList.add('hidden');
   $('app-container').classList.remove('hidden');
   $('user-display-name').textContent = currentUser.name;
   $('user-display-email').textContent = currentUser.email;
   $('role-badge').textContent = currentUser.role || 'USER';
+  updateAutoUI();
   updateBell();
   render();
   checkReminders();
@@ -1084,13 +1579,19 @@ window.addEventListener('DOMContentLoaded', () => {
     try {
       currentUser = JSON.parse(saved);
       loadUserData();
-      initApp();
     } catch {
       localStorage.removeItem('smart_planner_session');
     }
   }
+  updateLaunchButtons();
+
+  // Jump straight to planner only if opened via shortcut (?action=new)
+  if (new URLSearchParams(window.location.search).get('action') === 'new') {
+    enterPlanner();
+  }
+
   setInterval(() => {
-    if (currentUser) {
+    if (currentUser && !$('app-container').classList.contains('hidden')) {
       checkDailyMidnightReset();
       render();
       checkReminders();
